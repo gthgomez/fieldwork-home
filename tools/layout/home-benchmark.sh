@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Local debug comparison on an empty, authorized, disposable AOSP emulator only.
+# Leave HOME defaults unchanged. Start with the debug APK and synthetic catalog installed.
+set -euo pipefail
+case "${ANDROID_SERIAL:-}" in
+  emulator-5554) expected='^Android/sdk_phone64_x86_64/emu64x:15/' ;;
+  emulator-5556) expected='^Android/sdk_phone_x86/generic_x86:8.0.0/' ;;
+  *) echo "Expected disposable AOSP emulator" >&2; exit 2 ;;
+esac
+adb shell getprop ro.build.fingerprint | grep -q "$expected"
+adb shell getprop sys.boot_completed | grep -q '^1'
+pkg=app.lawnchair.play.layout.debug
+for name in "$pkg" local.fixture.catalog; do
+    adb shell pm path "$name" |grep -q '^package:'
+done
+out=$(mktemp -d "${1:-.}/home.XXXXXXXX")
+echo "$out"
+adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME >"$out/choices.txt"
+grep -q "$pkg/app.lawnchair.LawnchairLauncher" "$out/choices.txt"
+adb shell wm size >"$out/size.txt"
+size=$(tail -1 "$out/size.txt" |awk '{print $NF}')
+[[ $size =~ ^([0-9]+)x([0-9]+)$ ]]
+x=$((BASH_REMATCH[1]/2))
+h=${BASH_REMATCH[2]}
+function require_launcher() {
+    adb shell dumpsys window windows |grep -F mCurrentFocus |grep -F "$pkg/app.lawnchair.LawnchairLauncher" > "$out/$1-focus.txt"
+}
+function sample_launch() {
+    adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -p "$pkg" | tee "$out/$1.txt"
+    # Retain a late observation even on timeout. A late render cannot pass the launch gate.
+    sleep "${SETTLE_SECONDS:-5}"
+    adb exec-out screencap -p > "$out/$1.png"
+    require_launcher "$1"
+    adb shell dumpsys meminfo "$pkg" > "$out/$1-memory.txt"
+}
+adb shell am force-stop "$pkg"
+sample_launch cold
+sample_launch warm
+adb shell dumpsys gfxinfo "$pkg" reset >"$out/pre-drawer.txt"
+adb shell input swipe "$x" "$((h*70/100))" "$x" "$((h/10))" 600
+sleep "${SETTLE_SECONDS:-5}"
+require_launcher open
+adb exec-out screencap -p >"$out/open.png"
+adb shell dumpsys gfxinfo "$pkg" reset >"$out/drawer.txt"
+adb shell input swipe "$x" "$((h*80/100))" "$x" "$((h/4))" 550
+sleep "${SETTLE_SECONDS:-5}"
+require_launcher scroll
+adb exec-out screencap -p >"$out/scroll.png"
+adb shell dumpsys gfxinfo "$pkg" >"$out/scroll.txt"
+adb shell dumpsys meminfo "$pkg" >"$out/scroll-memory.txt"
+echo "Inspect open.png and scroll.png for drawer contents and actual scroll movement."
+for stage in cold warm; do grep -q '^Status: ok' "$out/$stage.txt"; done
+for stage in drawer scroll; do grep -Eq 'Total frames rendered: [1-9]' "$out/$stage.txt"; done

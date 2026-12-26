@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.fixture.review">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <application android:label="Fieldwork synthetic checks" android:testOnly="true" android:allowBackup="false"/>
+    <instrumentation android:name=".Journey" android:targetPackage="app.lawnchair.play.layout.debug"/>
+</manifest>

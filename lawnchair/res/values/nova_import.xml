@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nova_import_summary">New Home pages at %2$d × %3$d. Items to add — %1$d. Skipped — %4$d. Your current pages, dock, widgets, and settings stay as they are. Add any missing widgets separately.</string>
+    <string name="nova_import_archive">Source backup</string>
+    <string name="nova_import_action">Add reviewed items</string>
+    <string name="nova_import_success">Added items to new Home pages</string>
+    <string name="nova_import_failed">Import failed. Check Home, unlock edits, then review the backup again.</string>
+    <string name="nova_home_unavailable">Open Home in your unlocked personal profile, wait for it to load, then select the backup again.</string>
+    <string name="nova_import_empty">No supported items to add.</string>
+    <string name="nova_import_position">#%1$d %2$s\nNew page %3$d, column %4$d, row %5$d</string>
+    <string name="nova_import_adjusted">#%1$d %2$s\nAdjusted to new page %3$d, column %4$d, row %5$d</string>
+    <string name="nova_import_child">#%1$d %2$s\nFolder #%3$d, position %4$d</string>
+    <string name="nova_import_skipped">Skipped #%1$d — %2$s</string>
+    <string name="nova_skip_profile">Profile missing or different</string>
+    <string name="nova_skip_geometry">Invalid position or span</string>
+    <string name="nova_skip_unsupported">Unsupported item</string>
+    <string name="nova_skip_rebind">Widget needs a new binding</string>
+    <string name="nova_skip_widget">Widget provider unavailable</string>
+    <string name="nova_skip_unresolved">App unavailable or shortcut not already pinned</string>
+    <string name="nova_skip_folder">Missing, nested, ambiguous, or incomplete folder</string>
+    <string name="nova_skip_overflow">More than 32 new pages</string>
+</resources>

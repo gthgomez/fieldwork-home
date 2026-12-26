@@ -1,0 +1,19 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.READ_HISTORY_BOOKMARKS" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_HISTORY_BOOKMARKS" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" tools:replace="android:maxSdkVersion" />
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/private_review_exclusions"
+        android:icon="@drawable/fieldwork_home"
+        android:roundIcon="@drawable/fieldwork_home"
+        tools:replace="android:icon">
+        <provider android:name="com.google.mlkit.common.internal.MlKitInitProvider" tools:node="remove" />
+        <activity
+            android:name="app.lawnchair.layout.LayoutActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Lawnchair"
+            android:windowSoftInputMode="adjustResize" />
+    </application>
+</manifest>
