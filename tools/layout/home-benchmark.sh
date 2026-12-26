@@ -25,29 +25,38 @@ h=${BASH_REMATCH[2]}
 function require_launcher() {
     adb shell dumpsys window windows |grep -F mCurrentFocus |grep -F "$pkg/app.lawnchair.LawnchairLauncher" > "$out/$1-focus.txt"
 }
+function require_surface() {
+    adb shell 'dumpsys activity top |grep -A5 "^    StateManager:"' > "$out/$1-state.txt"
+    grep -qx "[[:space:]]*mCurrentStableState:$2" "$out/$1-state.txt"
+    grep -qx "[[:space:]]*mState:$2" "$out/$1-state.txt"
+    grep -qx '[[:space:]]*isInTransition:false' "$out/$1-state.txt"
+}
 function sample_launch() {
     adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -p "$pkg" | tee "$out/$1.txt"
     # Retain a late observation even on timeout. A late render cannot pass the launch gate.
-    sleep "${SETTLE_SECONDS:-5}"
+    if [ "$1" = cold ]; then sleep "${COLD_SECONDS:-${SETTLE_SECONDS:-5}}"; else sleep "${SETTLE_SECONDS:-5}"; fi
     adb exec-out screencap -p > "$out/$1.png"
     require_launcher "$1"
     adb shell dumpsys meminfo "$pkg" > "$out/$1-memory.txt"
 }
 adb shell am force-stop "$pkg"
 sample_launch cold
-sample_launch warm
+sample_launch hot
+require_surface hot Normal
 adb shell dumpsys gfxinfo "$pkg" reset >"$out/pre-drawer.txt"
-adb shell input swipe "$x" "$((h*70/100))" "$x" "$((h/10))" 600
+adb shell input swipe "$x" "$((h*70/100))" "$x" "$((h/10))" 1450
 sleep "${SETTLE_SECONDS:-5}"
 require_launcher open
 adb exec-out screencap -p >"$out/open.png"
+require_surface open AllApps
 adb shell dumpsys gfxinfo "$pkg" reset >"$out/drawer.txt"
-adb shell input swipe "$x" "$((h*80/100))" "$x" "$((h/4))" 550
+adb shell input swipe "$x" "$((h*80/100))" "$x" "$((h/4))" 1450
 sleep "${SETTLE_SECONDS:-5}"
 require_launcher scroll
 adb exec-out screencap -p >"$out/scroll.png"
+require_surface scroll AllApps
 adb shell dumpsys gfxinfo "$pkg" >"$out/scroll.txt"
 adb shell dumpsys meminfo "$pkg" >"$out/scroll-memory.txt"
 echo "Inspect open.png and scroll.png for drawer contents and actual scroll movement."
-for stage in cold warm; do grep -q '^Status: ok' "$out/$stage.txt"; done
+for stage in cold hot; do grep -q '^Status: ok' "$out/$stage.txt"; done
 for stage in drawer scroll; do grep -Eq 'Total frames rendered: [1-9]' "$out/$stage.txt"; done
