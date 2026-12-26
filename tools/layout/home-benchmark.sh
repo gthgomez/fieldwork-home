@@ -20,7 +20,7 @@ grep -q "$pkg/app.lawnchair.LawnchairLauncher" "$out/choices.txt"
 adb shell wm size >"$out/size.txt"
 size=$(tail -1 "$out/size.txt" |awk '{print $NF}')
 [[ $size =~ ^([0-9]+)x([0-9]+)$ ]]
-x=$((BASH_REMATCH[1]/2))
+w=${BASH_REMATCH[1]}
 h=${BASH_REMATCH[2]}
 function require_launcher() {
     local focus
@@ -49,24 +49,31 @@ function launch_events() {
     adb shell logcat -b events -d | awk -v component="$pkg/app.lawnchair.LawnchairLauncher," '
         /(am|wm)_activity_launch_time:/ && index($0,component) { print }'
 }
+function save_cold_events() {
+    launch_events > "$out/after-cold-events.txt"
+    # Ignore previous starts even when the events buffer rotated during launch.
+    awk 'FILENAME == ARGV[1] { old[$0]=1; next } !($0 in old)' \
+        "$out/baseline-events.txt" "$out/after-cold-events.txt" > "$out/cold-events.txt"
+}
 adb shell am force-stop "$pkg"
 launch_events > "$out/baseline-events.txt"
+# A timeout or missing StateManager must still leave a diagnostic sample.
+trap 'save_cold_events || true' EXIT
 sample_launch cold
 require_surface cold Normal
-launch_events > "$out/after-cold-events.txt"
-# Ignore previous starts, even if the events ring buffer rotated during a slow launch.
-awk 'FILENAME == ARGV[1] { old[$0]=1; next } !($0 in old)' \
-    "$out/baseline-events.txt" "$out/after-cold-events.txt" > "$out/cold-events.txt"
+trap - EXIT
+save_cold_events
 sample_launch hot
 require_surface hot Normal
 adb shell dumpsys gfxinfo "$pkg" reset >"$out/pre-drawer.txt"
-adb shell input swipe "$x" "$((h*70/100))" "$x" "$((h/10))" 1450
+# Match the tested gesture proportions on the 480 by 854 fixture.
+adb shell input swipe "$((w*235/480))" "$((h*600/854))" "$((w*236/480))" "$((h*75/854))" 1450
 sleep "${SETTLE_SECONDS:-5}"
 require_launcher open
 adb exec-out screencap -p >"$out/open.png"
 require_surface open AllApps
 adb shell dumpsys gfxinfo "$pkg" reset >"$out/drawer.txt"
-adb shell input swipe "$x" "$((h*80/100))" "$x" "$((h/4))" 1450
+adb shell input swipe "$((w*231/480))" "$((h*678/854))" "$((w*234/480))" "$((h*207/854))" 1450
 sleep "${SETTLE_SECONDS:-5}"
 require_launcher scroll
 adb exec-out screencap -p >"$out/scroll.png"
