@@ -247,18 +247,18 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
         mApps.clear();
         mPrivateApps.clear();
 
-        Stream<AppInfo> appSteam = Stream.of(mAllAppsStore.getApps());
-        Stream<AppInfo> privateAppStream = Stream.of(mAllAppsStore.getApps());
-
-        if (!hasSearchResults() && mItemFilter != null) {
-            appSteam = appSteam.filter(mItemFilter);
-            if (mPrivateProviderManager != null) {
-                privateAppStream = privateAppStream
-                        .filter(mPrivateProviderManager.getItemInfoMatcher());
-            }
+        AppInfo[] apps = mAllAppsStore.getApps();
+        Stream<AppInfo> appStream = Stream.of(apps);
+        // Results are a separate overlay. Keep the underlying list profile-filtered even
+        // when an app changes during search and results are later cleared.
+        if (mItemFilter != null) {
+            appStream = appStream.filter(mItemFilter);
         }
-        appSteam = appSteam.sorted(mAppNameComparator);
-        privateAppStream = privateAppStream.sorted(mAppNameComparator);
+        appStream = appStream.sorted(mAppNameComparator);
+        if (mPrivateProviderManager != null && Flags.enablePrivateSpace()) {
+            Stream.of(apps).filter(mPrivateProviderManager.getItemInfoMatcher())
+                    .sorted(mAppNameComparator).forEachOrdered(mPrivateApps::add);
+        }
 
         // As a special case for some languages (currently only Simplified Chinese), we may need to
         // coalesce sections
@@ -267,7 +267,7 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
         if (localeRequiresSectionSorting) {
             // Compute the section headers. We use a TreeMap with the section name comparator to
             // ensure that the sections are ordered when we iterate over it later
-            appSteam = appSteam.collect(Collectors.groupingBy(
+            appStream = appStream.collect(Collectors.groupingBy(
                     info -> info.sectionName,
                     () -> new TreeMap<>(new LabelComparator()),
                     Collectors.toCollection(ArrayList::new)))
@@ -276,8 +276,7 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
                     .flatMap(ArrayList::stream);
         }
 
-        appSteam.forEachOrdered(mApps::add);
-        privateAppStream.forEachOrdered(mPrivateApps::add);
+        appStream.forEachOrdered(mApps::add);
         // Recompose the set of adapter items from the current set of apps
         if (mSearchResults.isEmpty()) {
             updateAdapterItems();

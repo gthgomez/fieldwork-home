@@ -23,7 +23,13 @@ size=$(tail -1 "$out/size.txt" |awk '{print $NF}')
 x=$((BASH_REMATCH[1]/2))
 h=${BASH_REMATCH[2]}
 function require_launcher() {
-    adb shell dumpsys window windows |grep -F mCurrentFocus |grep -F "$pkg/app.lawnchair.LawnchairLauncher" > "$out/$1-focus.txt"
+    local focus
+    # Android 15 reports focus per display. Android 8 exposes it under windows.
+    focus=$(adb shell dumpsys window displays | grep -F mCurrentFocus || true)
+    if [[ -z $focus ]]; then
+        focus=$(adb shell dumpsys window windows | grep -F mCurrentFocus)
+    fi
+    grep -F "$pkg/app.lawnchair.LawnchairLauncher" <<<"$focus" > "$out/$1-focus.txt"
 }
 function require_surface() {
     adb shell 'dumpsys activity top |grep -A5 "^    StateManager:"' > "$out/$1-state.txt"
@@ -39,8 +45,18 @@ function sample_launch() {
     require_launcher "$1"
     adb shell dumpsys meminfo "$pkg" > "$out/$1-memory.txt"
 }
+function launch_events() {
+    adb shell logcat -b events -d | awk -v component="$pkg/app.lawnchair.LawnchairLauncher," '
+        /(am|wm)_activity_launch_time:/ && index($0,component) { print }'
+}
 adb shell am force-stop "$pkg"
+launch_events > "$out/baseline-events.txt"
 sample_launch cold
+require_surface cold Normal
+launch_events > "$out/after-cold-events.txt"
+# Ignore previous starts, even if the events ring buffer rotated during a slow launch.
+awk 'FILENAME == ARGV[1] { old[$0]=1; next } !($0 in old)' \
+    "$out/baseline-events.txt" "$out/after-cold-events.txt" > "$out/cold-events.txt"
 sample_launch hot
 require_surface hot Normal
 adb shell dumpsys gfxinfo "$pkg" reset >"$out/pre-drawer.txt"

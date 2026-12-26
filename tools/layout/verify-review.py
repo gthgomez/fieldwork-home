@@ -8,6 +8,8 @@ from zipfile import ZipFile
 
 apk, inventory = map(Path, sys.argv[1:])
 expected = {
+    "firstCategoryRequestDoesNotWaitForMainLooper",
+    "backupCheckpointIncludesCommittedFoldersAndHistoryInMainFile",
     "blackDrawerLabelsLeaveFolderAndSearchSurfacesAlone",
     "personalSerialRequiresUnlockedPrimaryAndKnownIdentity",
     "cancelThenExcludeApplyReopenAndUndo",

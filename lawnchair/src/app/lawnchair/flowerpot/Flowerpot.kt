@@ -4,7 +4,6 @@ import android.content.Context
 import app.lawnchair.flowerpot.parser.FlowerpotReader
 import app.lawnchair.flowerpot.rules.Rules
 import app.lawnchair.util.SingletonHolder
-import app.lawnchair.util.ensureOnMainThread
 import app.lawnchair.util.toTitleCase
 import app.lawnchair.util.useApplicationContext
 import com.android.launcher3.model.data.AppInfo
@@ -157,11 +156,9 @@ class Flowerpot(private val context: Context, val name: String, private val load
         }
 
         companion object : SingletonHolder<Manager, Context>(
-            ensureOnMainThread(
-                useApplicationContext(
-                    Flowerpot::Manager,
-                ),
-            ),
+            // Only reads AssetManager. A first request on a worker must not wait on the UI
+            // thread while holding SingletonHolder's lock.
+            useApplicationContext(Flowerpot::Manager),
         ) {
 
             @JvmStatic

@@ -305,8 +305,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                         mPrivateProfileManager)));
         mAH.set(AdapterHolder.WORK, new AdapterHolder(AdapterHolder.WORK,
                 new LawnchairAlphabeticalAppsList<>(mActivityContext, mAllAppsStore, mWorkManager, null)));
+        // Search receives explicit result rows. Subscribing it to A-Z updates would also
+        // build an unused folder model and could repopulate rows when search is cleared.
         mAH.set(SEARCH, new AdapterHolder(SEARCH,
-                new LawnchairAlphabeticalAppsList<>(mActivityContext, mAllAppsStore, null, null)));
+                new AlphabeticalAppsList<T>(mActivityContext, null, null, null)));
 
         getLayoutInflater().inflate(R.layout.all_apps_content, this);
         mHeader = findViewById(R.id.all_apps_header);
